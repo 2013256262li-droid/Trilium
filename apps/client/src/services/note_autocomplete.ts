@@ -4,6 +4,8 @@ import noteCreateService from "./note_create.js";
 import froca from "./froca.js";
 import { t } from "./i18n.js";
 import commandRegistry from "./command_registry.js";
+import toastService from "./toast.js";
+import { logError } from "./ws.js";
 import type { MentionFeedObjectItem } from "@triliumnext/ckeditor5";
 
 // this key needs to have this value, so it's hit by the tooltip
@@ -29,8 +31,9 @@ export interface Suggestion {
     externalLink?: string;
     notePathTitle?: string;
     notePath?: string;
+    noteId?: string;
     highlightedNotePathTitle?: string;
-    action?: string | "create-note" | "search-notes" | "external-link" | "command";
+    action?: string | "create-note" | "search-notes" | "external-link" | "command" | "clear-invalid-recent" | "clear-all-recent";
     parentNoteId?: string;
     icon?: string;
     commandId?: string;
@@ -38,6 +41,7 @@ export interface Suggestion {
     commandShortcut?: string;
     attributeSnippet?: string;
     highlightedAttributeSnippet?: string;
+    isInvalid?: boolean;
 }
 
 export interface Options {
@@ -339,8 +343,11 @@ function initNoteAutocomplete($el: JQuery<HTMLElement>, options?: Options) {
                             iconClass = "bx bx-link-external";
                         }
 
+                        // Add special class for invalid recent notes
+                        const invalidClass = suggestion.isInvalid ? "invalid-recent-note" : "";
+
                         // Simplified HTML structure without nested divs
-                        let html = `<div class="note-suggestion ${actionClass}">`;
+                        let html = `<div class="note-suggestion ${actionClass} ${invalidClass}">`;
                         html += `<span class="icon ${iconClass}"></span>`;
                         html += `<span class="text">`;
                         html += `<span class="search-result-title">${suggestion.highlightedNotePathTitle}</span>`;
@@ -348,6 +355,11 @@ function initNoteAutocomplete($el: JQuery<HTMLElement>, options?: Options) {
                         // Add attribute snippet inline if available
                         if (suggestion.highlightedAttributeSnippet) {
                             html += `<span class="search-result-attributes">${suggestion.highlightedAttributeSnippet}</span>`;
+                        }
+
+                        // Add warning for invalid recent notes
+                        if (suggestion.isInvalid) {
+                            html += `<span class="invalid-recent-note-warning text-muted">${t("note_autocomplete.invalid_recent_note")}</span>`;
                         }
 
                         html += `</span>`;
@@ -363,6 +375,12 @@ function initNoteAutocomplete($el: JQuery<HTMLElement>, options?: Options) {
 
     // TODO: Types fail due to "autocomplete:selected" not being registered in type definitions.
     ($el as any).on("autocomplete:selected", async (event: Event, suggestion: Suggestion) => {
+        // Handle invalid recent notes - don't allow navigation
+        if (suggestion.isInvalid) {
+            $el.autocomplete("open");
+            return;
+        }
+
         if (suggestion.action === "command") {
             $el.autocomplete("close");
             $el.trigger("autocomplete:commandselected", [suggestion]);
@@ -401,6 +419,30 @@ function initNoteAutocomplete($el: JQuery<HTMLElement>, options?: Options) {
         if (suggestion.action === "search-notes") {
             const searchString = suggestion.noteTitle;
             appContext.triggerCommand("searchNotes", { searchString });
+            return;
+        }
+
+        // Handle clear invalid recent notes action
+        if (suggestion.action === "clear-invalid-recent") {
+            try {
+                await server.del("recent-notes/invalid");
+                toastService.showMessage(t("note_autocomplete.clear_invalid_recent_success"));
+            } catch (e) {
+                logError(`Failed to clear invalid recent notes: ${e}`);
+            }
+            $el.autocomplete("close");
+            return;
+        }
+
+        // Handle clear all recent notes action
+        if (suggestion.action === "clear-all-recent") {
+            try {
+                await server.del("recent-notes/all");
+                toastService.showMessage(t("note_autocomplete.clear_all_recent_success"));
+            } catch (e) {
+                logError(`Failed to clear all recent notes: ${e}`);
+            }
+            $el.autocomplete("close");
             return;
         }
 

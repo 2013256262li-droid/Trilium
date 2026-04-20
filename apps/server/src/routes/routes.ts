@@ -233,6 +233,9 @@ function register(app: express.Application) {
     route(GET, "/api/sync/stats", [], syncApiRoute.getStats, apiResultHandler);
 
     apiRoute(PST, "/api/recent-notes", recentNotesRoute.addRecentNote);
+    apiRoute(GET, "/api/recent-notes/invalid", recentNotesRoute.getInvalidRecentNotes);
+    apiRoute(DEL, "/api/recent-notes/invalid", recentNotesRoute.clearInvalidRecentNotes);
+    apiRoute(DEL, "/api/recent-notes/all", recentNotesRoute.clearAllRecentNotes);
     apiRoute(GET, "/api/app-info", appInfoRoute.getAppInfo);
     apiRoute(GET, "/api/metrics", metricsRoute.getMetrics);
     apiRoute(GET, "/api/system-checks", systemInfoRoute.systemChecks);

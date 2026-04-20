@@ -19,6 +19,46 @@ function addRecentNote(req: Request) {
     }
 }
 
+function getInvalidRecentNotes() {
+    const invalidNotes = sql.getRows<{ noteId: string; notePath: string; utcDateCreated: string }>(
+        /*sql*/`
+        SELECT rn.noteId, rn.notePath, rn.utcDateCreated
+        FROM recent_notes rn
+        LEFT JOIN notes n ON rn.noteId = n.noteId
+        WHERE n.noteId IS NULL OR n.isDeleted = 1
+        ORDER BY rn.utcDateCreated DESC
+        `
+    );
+
+    return invalidNotes;
+}
+
+function clearInvalidRecentNotes() {
+    const deletedCount = sql.execute(
+        /*sql*/`
+        DELETE FROM recent_notes
+        WHERE noteId NOT IN (SELECT noteId FROM notes WHERE isDeleted = 0)
+        `
+    );
+
+    return {
+        success: true,
+        deletedCount: deletedCount
+    };
+}
+
+function clearAllRecentNotes() {
+    const deletedCount = sql.execute(/*sql*/`DELETE FROM recent_notes`);
+
+    return {
+        success: true,
+        deletedCount: deletedCount
+    };
+}
+
 export default {
-    addRecentNote
+    addRecentNote,
+    getInvalidRecentNotes,
+    clearInvalidRecentNotes,
+    clearAllRecentNotes
 };

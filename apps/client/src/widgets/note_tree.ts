@@ -993,11 +993,9 @@ export default class NoteTreeWidget extends NoteContextAwareWidget {
 
                 if (expand) {
                     if (!parentNode.isExpanded()) {
-                        await parentNode.setExpanded(true, { noAnimation: true });
+                        await parentNode.setExpanded(true, { noEvents: true, noAnimation: true });
                     }
 
-                    // although the previous line should set the expanded status, it seems to happen asynchronously,
-                    // so we need to make sure it is set properly before calling updateNode which uses this flag
                     const branch = froca.getBranch(parentNode.data.branchId);
                     if (branch) {
                         branch.isExpanded = true;

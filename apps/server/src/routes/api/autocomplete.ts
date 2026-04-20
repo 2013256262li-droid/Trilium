@@ -50,13 +50,13 @@ function getRecentNotes(activeNoteId: string) {
     const recentNotes = becca.getRecentNotesFromQuery(
         `
     SELECT
-        recent_notes.*
+        recent_notes.*,
+        CASE WHEN notes.noteId IS NOT NULL AND notes.isDeleted = 0 THEN 0 ELSE 1 END AS isInvalid
     FROM
         recent_notes
-        JOIN notes USING(noteId)
+        LEFT JOIN notes USING(noteId)
     WHERE
-        notes.isDeleted = 0
-        AND notes.noteId != ?
+        (notes.noteId IS NULL OR notes.noteId != ?)
         ${extraCondition}
     ORDER BY
         utcDateCreated DESC
@@ -64,18 +64,32 @@ function getRecentNotes(activeNoteId: string) {
         params
     );
 
-    return recentNotes.map((rn) => {
+    return recentNotes.map((rn: any) => {
         const notePathArray = rn.notePath.split("/");
+        const noteId = notePathArray[notePathArray.length - 1];
+        const isInvalid = rn.isInvalid === 1;
 
-        const { title, icon } = beccaService.getNoteTitleAndIcon(notePathArray[notePathArray.length - 1]);
-        const notePathTitle = beccaService.getNoteTitleForPath(notePathArray);
+        let title: string | null = null;
+        let icon: string | null = null;
+        let notePathTitle: string | null = null;
+
+        if (!isInvalid) {
+            const result = beccaService.getNoteTitleAndIcon(noteId);
+            title = result.title;
+            icon = result.icon;
+            notePathTitle = beccaService.getNoteTitleForPath(notePathArray);
+        }
 
         return {
             notePath: rn.notePath,
+            noteId: noteId,
             noteTitle: title,
-            notePathTitle,
-            highlightedNotePathTitle: utils.escapeHtml(notePathTitle || title),
-            icon: icon ?? "bx bx-note"
+            notePathTitle: notePathTitle,
+            highlightedNotePathTitle: isInvalid
+                ? `<span class="invalid-recent-note">${utils.escapeHtml(notePathArray[notePathArray.length - 1])}</span> <span class="text-muted">(已失效)</span>`
+                : utils.escapeHtml(notePathTitle || title || ""),
+            icon: isInvalid ? "bx bx-error-circle" : (icon ?? "bx bx-note"),
+            isInvalid: isInvalid
         };
     });
 }

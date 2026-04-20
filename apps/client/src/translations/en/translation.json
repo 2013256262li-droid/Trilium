@@ -2055,7 +2055,10 @@
     "insert-external-link": "Insert external link to \"{{term}}\"",
     "clear-text-field": "Clear text field",
     "show-recent-notes": "Show recent notes",
-    "full-text-search": "Full text search"
+    "full-text-search": "Full text search",
+    "invalid_recent_note": "Note no longer exists",
+    "clear_invalid_recent_success": "Invalid recent notes cleared",
+    "clear_all_recent_success": "All recent notes cleared"
   },
   "note_tooltip": {
     "note-has-been-deleted": "Note has been deleted.",

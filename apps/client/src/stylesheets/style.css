@@ -961,6 +961,22 @@ table.promoted-attributes-in-tooltip th {
     background-color: var(--active-item-background-color);
 }
 
+.aa-dropdown-menu .aa-suggestion.invalid-recent-note {
+    color: var(--muted-text-color);
+    font-style: italic;
+}
+
+.aa-dropdown-menu .aa-suggestion.invalid-recent-note .search-result-title {
+    text-decoration: line-through;
+}
+
+.aa-dropdown-menu .aa-suggestion .invalid-recent-note-warning {
+    display: block;
+    font-size: 0.8em;
+    color: var(--error-text-color);
+    margin-top: 2px;
+}
+
 .help-button,
 .custom-title-bar-button {
     float: inline-end;

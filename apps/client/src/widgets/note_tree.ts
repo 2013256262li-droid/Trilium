@@ -749,7 +749,7 @@ export default class NoteTreeWidget extends NoteContextAwareWidget {
         return noteList;
     }
 
-    async updateNode(node: Fancytree.FancytreeNode) {
+    async updateNode(node: Fancytree.FancytreeNode, syncExpandedState = true) {
         const note = froca.getNoteFromCache(node.data.noteId);
         const branch = froca.getBranch(node.data.branchId);
 
@@ -770,7 +770,7 @@ export default class NoteTreeWidget extends NoteContextAwareWidget {
         node.extraClasses = this.getExtraClasses(note);
         node.title = utils.escapeHtml(title);
 
-        if (node.isExpanded() !== branch.isExpanded) {
+        if (syncExpandedState && node.isExpanded() !== branch.isExpanded) {
             await node.setExpanded(branch.isExpanded, { noEvents: true, noAnimation: true });
         }
 
@@ -995,14 +995,9 @@ export default class NoteTreeWidget extends NoteContextAwareWidget {
                     if (!parentNode.isExpanded()) {
                         await parentNode.setExpanded(true, { noEvents: true, noAnimation: true });
                     }
-
-                    const branch = froca.getBranch(parentNode.data.branchId);
-                    if (branch) {
-                        branch.isExpanded = true;
-                    }
                 }
 
-                await this.updateNode(parentNode);
+                await this.updateNode(parentNode, !expand);
 
                 let foundChildNode = this.findChildNode(parentNode, childNoteId);
 

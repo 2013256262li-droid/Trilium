@@ -222,8 +222,21 @@ class NoteContext extends Component implements EventListener<"entitiesReloaded">
         if (options.is("databaseReadonly")) {
             return;
         }
+
+        const note = this.note;
+        if (note) {
+            if (note.type === "search") {
+                return;
+            }
+            if (note.type === "llmChat") {
+                return;
+            }
+            if (resolvedNotePath.includes("root/_hidden/_sqlConsole")) {
+                return;
+            }
+        }
+
         setTimeout(async () => {
-            // we include the note in the recent list only if the user stayed on the note at least 5 seconds
             if (resolvedNotePath && resolvedNotePath === this.notePath) {
                 await server.post("recent-notes", {
                     noteId: this.note?.noteId,
